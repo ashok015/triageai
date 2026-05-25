@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriageAI — Support Intelligence Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #ffffff;
+      --bg-2:     #fafafa;
+      --bg-3:     #f4f4f5;
+      --border:   #e4e4e7;
+      --border-2: #d4d4d8;
+      --text:     #09090b;
+      --text-2:   #52525b;
+      --text-3:   #a1a1aa;
+      --accent:   #09090b;
+      --red:    #dc2626;
+      --orange: #ea580c;
+      --amber:  #d97706;
+      --green:  #16a34a;
+      --nav-h:     56px;
+      --sidebar-w: 212px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+      --shadow:    0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px; line-height: 1.5;
+      min-height: 100vh; -webkit-font-smoothing: antialiased;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--nav-h);
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 20px; gap: 10px; z-index: 200;
+    }
+    .hamburger {
+      display: none; flex-direction: column; gap: 4px;
+      cursor: pointer; padding: 5px; background: none; border: none;
+    }
+    .hamburger span { display: block; width: 18px; height: 1.5px; background: var(--text); border-radius: 1px; }
+    .nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); }
+    .logo-mark {
+      width: 28px; height: 28px; border-radius: 7px; background: var(--accent);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .logo-mark svg { width: 13px; height: 13px; color: #fff; }
+    .logo-name { font-size: 0.9rem; font-weight: 700; letter-spacing: -0.03em; }
+    .logo-badge {
+      font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em;
+      padding: 2px 6px; border-radius: 4px;
+      background: var(--bg-3); color: var(--text-3); border: 1px solid var(--border);
+    }
+    .nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .status-pill {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.75rem; font-weight: 500; color: var(--text-2);
+      padding: 4px 10px; border-radius: 100px; border: 1px solid var(--border);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+    .dot.online { background: var(--green); box-shadow: 0 0 0 2px rgba(22,163,74,0.15); }
+    .dot.error  { background: var(--red); }
+    /* MODEL SWITCHER */
+    .model-switcher { position: relative; }
+    .model-btn {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 600; color: var(--text-2);
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--bg-3); border: 1px solid var(--border);
+      cursor: pointer; user-select: none; transition: all 0.1s;
+      font-family: inherit;
+    }
+    .model-btn:hover { background: var(--bg); border-color: var(--border-2); color: var(--text); }
+    .model-btn svg { flex-shrink: 0; transition: transform 0.15s; }
+    .model-btn.open svg { transform: rotate(180deg); }
+    .model-btn-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--green); flex-shrink: 0;
+    }
+
+    .model-dropdown {
+      display: none; position: absolute; top: calc(100% + 6px); right: 0;
+      width: 260px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1), 0 1px 4px rgba(0,0,0,0.06);
+      z-index: 300;
+    }
+    .model-dropdown.open { display: block; animation: fadein 0.12s ease; }
+
+    .model-dropdown-header {
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-3);
+      padding: 4px 8px 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px;
+    }
+
+    .model-option {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 9px 10px; border-radius: 7px; cursor: pointer;
+      transition: background 0.1s; border: 1px solid transparent;
+    }
+    .model-option:hover { background: var(--bg-3); }
+    .model-option.active {
+      background: var(--bg-2); border-color: var(--border);
+    }
+    .model-option-check {
+      width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+      border: 1.5px solid var(--border); margin-top: 2px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .model-option.active .model-option-check {
+      background: var(--text); border-color: var(--text);
+    }
+    .model-option.active .model-option-check::after {
+      content: ''; width: 5px; height: 5px; border-radius: 50%; background: #fff;
+    }
+    .model-option-body { flex: 1; min-width: 0; }
+    .model-option-name { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+    .model-option-desc { font-size: 0.72rem; color: var(--text-3); margin-top: 1px; line-height: 1.4; }
+    .model-option-meta { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+    .model-meta-tag {
+      font-size: 0.65rem; font-weight: 600; padding: 1px 6px; border-radius: 4px;
+      background: var(--bg-3); color: var(--text-2); border: 1px solid var(--border);
+    }
+    .model-meta-tag.speed-fast   { background: #f0fdf4; color: var(--green); border-color: #bbf7d0; }
+    .model-meta-tag.speed-balanced { background: #fffbeb; color: var(--amber); border-color: #fde68a; }
+    .model-meta-tag.speed-powerful { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+
+    .model-switching-toast {
+      display: none; position: fixed; bottom: 20px; right: 20px; z-index: 400;
+      background: var(--text); color: #fff;
+      font-size: 0.78rem; font-weight: 500;
+      padding: 9px 14px; border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      animation: fadein 0.15s ease;
+    }
+    .model-switching-toast.show { display: flex; align-items: center; gap: 8px; }
+
+    /* LAYOUT */
+    .layout { display: flex; padding-top: var(--nav-h); min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,0.25);
+    }
+    .sidebar-overlay.open { display: block; }
+    .sidebar {
+      width: var(--sidebar-w); flex-shrink: 0;
+      border-right: 1px solid var(--border); background: var(--bg);
+      padding: 14px 8px 24px;
+      position: sticky; top: var(--nav-h); height: calc(100vh - var(--nav-h));
+      overflow-y: auto; display: flex; flex-direction: column;
+    }
+    .nav-section-label {
+      font-size: 0.66rem; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-3); padding: 8px 10px 4px;
+    }
+    .nav-link {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 10px; border-radius: 7px;
+      cursor: pointer; font-size: 0.83rem; font-weight: 500; color: var(--text-2);
+      transition: background 0.1s, color 0.1s;
+      border: 1px solid transparent; user-select: none; text-decoration: none;
+    }
+    .nav-link:hover { background: var(--bg-3); color: var(--text); }
+    .nav-link.active { background: var(--bg-3); color: var(--text); border-color: var(--border); }
+    .nav-link-icon { width: 16px; height: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .nav-link-icon svg { width: 14px; height: 14px; }
+    .nav-count {
+      margin-left: auto; font-size: 0.65rem; font-weight: 700;
+      padding: 1px 6px; border-radius: 100px;
+      background: var(--bg-3); color: var(--text-2); border: 1px solid var(--border);
+      min-width: 18px; text-align: center;
+    }
+    .nav-divider { height: 1px; background: var(--border); margin: 8px 10px; }
+    .sidebar-footer { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
+    .footer-link {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.78rem; color: var(--text-3); text-decoration: none;
+      padding: 6px 10px; border-radius: 6px; transition: all 0.1s;
+    }
+    .footer-link:hover { background: var(--bg-3); color: var(--text-2); }
+    .footer-link svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    /* MAIN */
+    .main { flex: 1; min-width: 0; padding: 28px 32px; }
+    .page { display: none; }
+    .page.active { display: block; animation: fadein 0.15s ease; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .page-head { margin-bottom: 24px; }
+    .page-h1 { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.04em; color: var(--text); line-height: 1.25; }
+    .page-desc { font-size: 0.82rem; color: var(--text-2); margin-top: 4px; }
+
+    /* STAT ROW */
+    .stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow-sm);
+    }
+    .stat-card-label { font-size: 0.7rem; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-card-value { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.04em; color: var(--text); line-height: 1.2; margin-top: 4px; }
+    .stat-card-sub { font-size: 0.68rem; color: var(--text-3); margin-top: 2px; }
+
+    /* GRID + CARD */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; box-shadow: var(--shadow-sm);
+    }
+    .card-head {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text-3); margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+    }
+    .card-head-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text); flex-shrink: 0; }
+
+    /* INPUTS */
+    .field-group { margin-bottom: 12px; }
+    .field-label { display: block; font-size: 0.75rem; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+    textarea, .input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 7px; color: var(--text); font-size: 0.875rem;
+      padding: 9px 12px; outline: none; font-family: inherit; line-height: 1.6;
+      transition: border-color 0.15s, box-shadow 0.15s; box-shadow: var(--shadow-sm);
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    textarea:focus, .input:focus {
+      border-color: var(--text); box-shadow: 0 0 0 3px rgba(9,9,11,0.06);
+    }
+    textarea::placeholder, .input::placeholder { color: var(--text-3); }
+    .input-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 18px; border-radius: 7px; font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; border: none; outline: none; font-family: inherit;
+      transition: all 0.1s; user-select: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+    .btn-primary:hover { background: #27272a; }
+    .btn-primary:disabled { background: var(--text-3); cursor: not-allowed; }
+    .btn-secondary { background: var(--bg); border: 1px solid var(--border); color: var(--text-2); box-shadow: var(--shadow-sm); }
+    .btn-secondary:hover { background: var(--bg-3); color: var(--text); }
+    .btn-destruct { background: var(--bg); border: 1px solid #fecaca; color: var(--red); }
+    .btn-destruct:hover { background: #fef2f2; }
+    .btn-full { width: 100%; margin-top: 12px; }
+    .btn-sm { padding: 5px 12px; font-size: 0.75rem; }
+
+    /* CHIPS */
+    .samples { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .sample-label { font-size: 0.7rem; color: var(--text-3); width: 100%; margin-bottom: 2px; }
+    .chip {
+      font-size: 0.72rem; font-weight: 500; padding: 4px 10px; border-radius: 100px;
+      background: var(--bg-3); border: 1px solid var(--border); color: var(--text-2);
+      cursor: pointer; transition: all 0.1s;
+    }
+    .chip:hover { background: var(--bg); border-color: var(--border-2); color: var(--text); box-shadow: var(--shadow-sm); }
+
+    /* RESULT PANEL */
+    .result-empty {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; min-height: 200px; gap: 10px;
+    }
+    .result-empty-box {
+      width: 42px; height: 42px; border-radius: 9px;
+      background: var(--bg-3); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .result-empty-box svg { width: 18px; height: 18px; color: var(--text-3); }
+    .result-empty p { font-size: 0.8rem; color: var(--text-3); }
+    .spinner {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; min-height: 200px; gap: 12px;
+    }
+    .spin-ring {
+      width: 28px; height: 28px; border: 2px solid var(--border);
+      border-top-color: var(--text); border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin-text { font-size: 0.78rem; color: var(--text-3); }
+
+    /* RESULT CONTENT */
+    .result-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.72rem; font-weight: 600; padding: 3px 9px; border-radius: 100px;
+    }
+    .badge-default { background: var(--bg-3); border: 1px solid var(--border); color: var(--text-2); }
+    .badge.Critical { background: #fef2f2; border: 1px solid #fecaca; color: var(--red); }
+    .badge.High     { background: #fff7ed; border: 1px solid #fed7aa; color: var(--orange); }
+    .badge.Medium   { background: #fffbeb; border: 1px solid #fde68a; color: var(--amber); }
+    .badge.Low      { background: #f0fdf4; border: 1px solid #bbf7d0; color: var(--green); }
+    .badge.Positive { background: #f0fdf4; border: 1px solid #bbf7d0; color: var(--green); }
+    .badge.Neutral  { background: var(--bg-3); border: 1px solid var(--border); color: var(--text-2); }
+    .badge.Negative { background: #fff7ed; border: 1px solid #fed7aa; color: var(--orange); }
+    .badge.Angry    { background: #fef2f2; border: 1px solid #fecaca; color: var(--red); }
+    .result-summary { font-size: 0.93rem; font-weight: 600; color: var(--text); line-height: 1.5; margin-bottom: 12px; }
+    .result-fields { display: grid; gap: 6px; }
+    .rfield { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px; }
+    .rfield-key { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-3); margin-bottom: 3px; }
+    .rfield-val { font-size: 0.82rem; color: var(--text-2); line-height: 1.45; }
+    .conf-bar { height: 3px; background: var(--bg-3); border-radius: 100px; margin-top: 6px; }
+    .conf-fill { height: 100%; border-radius: 100px; background: var(--text); transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .tag { font-size: 0.68rem; padding: 2px 8px; border-radius: 100px; background: var(--bg-3); color: var(--text-2); border: 1px solid var(--border); font-weight: 500; }
+
+    /* HISTORY */
+    .list-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .history-list { display: grid; gap: 6px; }
+    .history-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 11px 14px; cursor: pointer; transition: all 0.1s; box-shadow: var(--shadow-sm);
+    }
+    .history-item:hover { border-color: var(--border-2); box-shadow: var(--shadow); }
+    .hi-row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+    .hi-time { margin-left: auto; font-size: 0.68rem; color: var(--text-3); }
+    .hi-msg { font-size: 0.78rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ANALYTICS */
+    .analytics-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .analytics-num { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.05em; color: var(--text); line-height: 1; }
+    .analytics-label { font-size: 0.75rem; color: var(--text-3); margin-top: 4px; }
+    .bar-list { display: grid; gap: 8px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; }
+    .bar-name { font-size: 0.76rem; color: var(--text-2); width: 130px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; height: 4px; background: var(--bg-3); border-radius: 100px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--text); border-radius: 100px; transition: width 0.7s cubic-bezier(0.34,1.56,0.64,1); }
+    .bar-count { font-size: 0.7rem; color: var(--text-3); width: 20px; text-align: right; }
+
+    /* BATCH */
+    .batch-ok {
+      margin-top: 10px; padding: 9px 13px; border-radius: 7px;
+      font-size: 0.8rem; color: var(--green); font-weight: 500;
+      background: #f0fdf4; border: 1px solid #bbf7d0; display: none;
+    }
+    .batch-ok.show { display: block; }
+    .batch-results { margin-top: 10px; display: grid; gap: 6px; }
+    .batch-row {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 13px; display: flex; gap: 10px; align-items: flex-start; box-shadow: var(--shadow-sm);
+    }
+    .batch-num {
+      width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+      background: var(--bg-3); border: 1px solid var(--border);
+      font-size: 0.65rem; font-weight: 700; color: var(--text-2);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .batch-body { flex: 1; min-width: 0; }
+    .batch-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 4px; }
+    .batch-msg { font-size: 0.75rem; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .batch-action { font-size: 0.78rem; color: var(--text-2); margin-top: 2px; }
+
+    /* ERROR */
+    .err-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 11px 14px; font-size: 0.82rem; color: var(--red); }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 5px; }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .hamburger { display: flex; }
+      .status-pill { display: none; }
+      .sidebar {
+        position: fixed; top: 0; left: -100%; bottom: 0; z-index: 160;
+        width: 240px; height: 100vh;
+        transition: left 0.22s cubic-bezier(0.4,0,0.2,1);
+        box-shadow: 2px 0 12px rgba(0,0,0,0.08);
+        padding-top: calc(var(--nav-h) + 8px);
+      }
+      .sidebar.open { left: 0; }
+      .main { padding: 20px 16px; }
+      .stat-row { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+      .stat-card-value { font-size: 1.25rem; }
+      .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+      .input-pair { grid-template-columns: 1fr; gap: 8px; }
+      .analytics-top { grid-template-columns: 1fr 1fr; }
+      .page-h1 { font-size: 1.15rem; }
+    }
+    @media (max-width: 480px) {
+      .navbar { padding: 0 14px; }
+      .model-tag { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+  <a class="nav-logo" href="#">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+    </div>
+    <span class="logo-name">TriageAI</span>
+  </a>
+
+  <div class="nav-right">
+    <div class="status-pill">
+      <span class="dot" id="health-dot"></span>
+      <span id="health-text">Connecting</span>
+    </div>
+    <div class="model-switcher" id="model-switcher">
+      <button class="model-btn" id="model-btn" onclick="toggleModelDropdown()">
+        <span class="model-btn-dot"></span>
+        <span id="model-btn-label">Loading...</span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+      <div class="model-dropdown" id="model-dropdown">
+        <div class="model-dropdown-header">Switch Model</div>
+        <div id="model-options">
+          <div style="padding:12px;text-align:center;font-size:.78rem;color:var(--text-3)">Loading models...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Toast notification -->
+<div class="model-switching-toast" id="switch-toast">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="20 6 9 17 4 12"/>
+  </svg>
+  <span id="switch-toast-msg">Model switched</span>
+</div>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-section-label">Workspace</div>
+    <div class="nav-link active" id="nav-classify" onclick="goto('classify')">
+      <span class="nav-link-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+      </span>
+      Classify
+    </div>
+    <div class="nav-link" id="nav-batch" onclick="goto('batch')">
+      <span class="nav-link-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+          <line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/>
+          <line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+      </span>
+      Batch
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section-label">Data</div>
+    <div class="nav-link" id="nav-history" onclick="goto('history')">
+      <span class="nav-link-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </span>
+      History
+      <span class="nav-count" id="history-count">0</span>
+    </div>
+    <div class="nav-link" id="nav-stats" onclick="goto('stats')">
+      <span class="nav-link-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+      </span>
+      Analytics
+    </div>
+    <div class="nav-divider"></div>
+    <div class="sidebar-footer">
+      <a class="footer-link" href="/docs" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        API Docs
+      </a>
+      <a class="footer-link" href="/redoc" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        ReDoc
+      </a>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- CLASSIFY -->
+    <div class="page active" id="page-classify">
+      <div class="page-head">
+        <h1 class="page-h1">Classify Message</h1>
+        <p class="page-desc">Analyze any support message — category, priority, sentiment, and recommended action</p>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-card-label">Classified</div>
+          <div class="stat-card-value" id="sq-total">—</div>
+          <div class="stat-card-sub">total messages</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Confidence</div>
+          <div class="stat-card-value" id="sq-conf">—</div>
+          <div class="stat-card-sub">avg certainty</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Urgent</div>
+          <div class="stat-card-value" id="sq-urgent">—</div>
+          <div class="stat-card-sub">critical + high</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Model</div>
+          <div class="stat-card-value" style="font-size:0.95rem;letter-spacing:-.02em" id="sq-model">—</div>
+          <div class="stat-card-sub">inference engine</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-head-dot"></span> Message Input</div>
+          <div class="field-group">
+            <label class="field-label" for="msg-input">Customer message</label>
+            <textarea id="msg-input" placeholder="Paste the customer support message here... (Ctrl+Enter to classify)"></textarea>
+          </div>
+          <div class="input-pair">
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label">Customer ID <span style="color:var(--text-3);font-weight:400">(optional)</span></label>
+              <input class="input" id="cust-id" type="text" placeholder="cust_123" />
+            </div>
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label">Channel <span style="color:var(--text-3);font-weight:400">(optional)</span></label>
+              <input class="input" id="channel" type="text" placeholder="email / chat / twitter" />
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" id="classify-btn" onclick="classifyOne()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+            <span id="btn-text">Classify Message</span>
+          </button>
+          <div class="samples">
+            <span class="sample-label">Sample messages</span>
+            <span class="chip" onclick="sample(0)">Billing dispute</span>
+            <span class="chip" onclick="sample(1)">Login broken</span>
+            <span class="chip" onclick="sample(2)">Data deleted</span>
+            <span class="chip" onclick="sample(3)">Feature request</span>
+            <span class="chip" onclick="sample(4)">Angry customer</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-head-dot"></span> Classification Result</div>
+          <div class="result-empty" id="r-empty">
+            <div class="result-empty-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+            <p>Enter a message and click Classify</p>
+          </div>
+          <div id="r-loading" style="display:none"><div class="spinner"><div class="spin-ring"></div><span class="spin-text">Analyzing with AI...</span></div></div>
+          <div id="r-content" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BATCH -->
+    <div class="page" id="page-batch">
+      <div class="page-head">
+        <h1 class="page-h1">Batch Classify</h1>
+        <p class="page-desc">Classify up to 50 messages concurrently — one per line</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-head-dot"></span> Messages</div>
+        <div class="field-group">
+          <label class="field-label">Enter messages (one per line, max 50)</label>
+          <textarea id="batch-input" style="min-height:180px" placeholder="I've been charged twice this month.&#10;Can't log into my account since yesterday.&#10;Please add dark mode to the app.&#10;All my files were accidentally deleted!"></textarea>
+        </div>
+        <button class="btn btn-primary" id="batch-btn" onclick="classifyBatch()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <span>Classify All</span>
+        </button>
+        <div class="batch-ok" id="batch-ok"></div>
+        <div class="batch-results" id="batch-results"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="page-head">
+        <h1 class="page-h1">History</h1>
+        <p class="page-desc">Most recent 50 classifications — click any row to inspect</p>
+      </div>
+      <div class="card">
+        <div class="list-toolbar">
+          <div class="card-head" style="margin:0"><span class="card-head-dot"></span> Recent Classifications</div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-secondary btn-sm" onclick="loadHistory()">Refresh</button>
+            <button class="btn btn-destruct btn-sm" onclick="clearHistory()">Clear all</button>
+          </div>
+        </div>
+        <div class="history-list" id="history-list">
+          <div class="result-empty" style="min-height:110px">
+            <div class="result-empty-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <p>No history yet</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-stats">
+      <div class="page-head">
+        <h1 class="page-h1">Analytics</h1>
+        <p class="page-desc">Aggregated breakdown across all classified messages in this session</p>
+      </div>
+      <div class="analytics-top">
+        <div class="card">
+          <div class="analytics-num" id="st-total">—</div>
+          <div class="analytics-label">Total classified</div>
+        </div>
+        <div class="card">
+          <div class="analytics-num" id="st-conf">—</div>
+          <div class="analytics-label">Average confidence</div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-head"><span class="card-head-dot"></span> By Priority</div>
+          <div class="bar-list" id="st-priority"><p style="font-size:.78rem;color:var(--text-3)">No data yet</p></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-head-dot"></span> By Sentiment</div>
+          <div class="bar-list" id="st-sentiment"><p style="font-size:.78rem;color:var(--text-3)">No data yet</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-head-dot"></span> By Category</div>
+        <div class="bar-list" id="st-category"><p style="font-size:.78rem;color:var(--text-3)">No data yet</p></div>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn btn-secondary btn-sm" onclick="loadStats()">Refresh Analytics</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const API = '';
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+function goto(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link[id^="nav-"]').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  closeSidebar();
+  if (name === 'history')  loadHistory();
+  if (name === 'stats')    loadStats();
+  if (name === 'classify') loadQuickStats();
+}
+
+const SAMPLES = [
+  { msg: "I've been charged twice for my subscription this month. My bank shows two $29.99 transactions. Please refund the duplicate.", channel: "email" },
+  { msg: "I cannot log in to my account. It says invalid credentials even though I reset my password 10 minutes ago.", channel: "chat" },
+  { msg: "URGENT - I accidentally deleted all of our production project files from your cloud storage. We need them restored immediately!", channel: "email" },
+  { msg: "It would be great if you could add support for custom keyboard shortcuts in the editor. I work much faster with shortcuts.", channel: "chat" },
+  { msg: "Your service has been down for 2 hours and I am losing business. This is unacceptable. I want a full refund immediately.", channel: "twitter" },
+];
+function sample(i) {
+  document.getElementById('msg-input').value = SAMPLES[i].msg;
+  document.getElementById('channel').value   = SAMPLES[i].channel;
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch(API + '/health');
+    const d = await r.json();
+    const dot = document.getElementById('health-dot');
+    const txt = document.getElementById('health-text');
+    if (r.ok) {
+      dot.className = 'dot online'; txt.textContent = 'Operational';
+      document.getElementById('sq-model').textContent = (d.model||'—').split('-').slice(0,2).join('-');
+      // sync button label in case model changed externally
+      document.getElementById('model-btn-label').textContent = shortModelName(d.model || '');
+    } else { dot.className = 'dot error'; txt.textContent = 'API Error'; }
+  } catch {
+    document.getElementById('health-dot').className = 'dot error';
+    document.getElementById('health-text').textContent = 'Offline';
+  }
+}
+
+// ── Model switcher ────────────────────────────
+function shortModelName(id) {
+  // e.g. "llama-3.3-70b-versatile" → "Llama 3.3 70B"
+  const map = {
+    'llama-3.3-70b-versatile':  'Llama 3.3 70B',
+    'llama-3.1-8b-instant':     'Llama 3.1 8B',
+    'gemma2-9b-it':             'Gemma 2 9B',
+    'llama-3.1-70b-versatile':  'Llama 3.1 70B',
+  };
+  return map[id] || id.split('-').slice(0,3).join('-');
+}
+
+function speedClass(speed) {
+  return { Fast: 'speed-fast', Balanced: 'speed-balanced', Powerful: 'speed-powerful' }[speed] || '';
+}
+
+async function loadModels() {
+  try {
+    const models = await (await fetch(API + '/models')).json();
+    const active = models.find(m => m.is_active);
+    if (active) document.getElementById('model-btn-label').textContent = shortModelName(active.id);
+
+    document.getElementById('model-options').innerHTML = models.map(m => `
+      <div class="model-option ${m.is_active ? 'active' : ''}" id="opt-${m.id}" onclick="switchModel('${m.id}')">
+        <div class="model-option-check"></div>
+        <div class="model-option-body">
+          <div class="model-option-name">${m.name}</div>
+          <div class="model-option-desc">${m.description}</div>
+          <div class="model-option-meta">
+            <span class="model-meta-tag ${speedClass(m.speed)}">${m.speed}</span>
+            <span class="model-meta-tag">${m.context_k}K ctx</span>
+          </div>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    document.getElementById('model-options').innerHTML =
+      `<div style="padding:10px 8px;font-size:.78rem;color:var(--red)">Could not load models</div>`;
+  }
+}
+
+function toggleModelDropdown() {
+  const btn  = document.getElementById('model-btn');
+  const drop = document.getElementById('model-dropdown');
+  const open = drop.classList.toggle('open');
+  btn.classList.toggle('open', open);
+  if (open) loadModels();
+}
+
+// close dropdown when clicking outside
+document.addEventListener('click', e => {
+  if (!document.getElementById('model-switcher').contains(e.target)) {
+    document.getElementById('model-dropdown').classList.remove('open');
+    document.getElementById('model-btn').classList.remove('open');
+  }
+});
+
+async function switchModel(modelId) {
+  // optimistic UI update
+  document.querySelectorAll('.model-option').forEach(el => el.classList.remove('active'));
+  document.getElementById('opt-' + modelId)?.classList.add('active');
+  document.getElementById('model-dropdown').classList.remove('open');
+  document.getElementById('model-btn').classList.remove('open');
+
+  try {
+    const res = await fetch(API + '/model', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model_id: modelId }),
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail); }
+    const d = await res.json();
+    document.getElementById('model-btn-label').textContent = shortModelName(d.current);
+    document.getElementById('sq-model').textContent = shortModelName(d.current).split(' ').slice(0,2).join(' ');
+    showToast(`Switched to ${shortModelName(d.current)}`);
+  } catch (e) {
+    showToast('Switch failed: ' + e.message, true);
+    loadModels(); // revert UI
+  }
+}
+
+function showToast(msg, isError = false) {
+  const toast = document.getElementById('switch-toast');
+  document.getElementById('switch-toast-msg').textContent = msg;
+  toast.style.background = isError ? 'var(--red)' : 'var(--text)';
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+async function loadQuickStats() {
+  try {
+    const d = await (await fetch(API + '/stats')).json();
+    document.getElementById('sq-total').textContent  = d.total_classified || '0';
+    document.getElementById('sq-conf').textContent   = d.avg_confidence ? Math.round(d.avg_confidence*100)+'%' : '—';
+    const urgent = (d.by_priority?.Critical||0) + (d.by_priority?.High||0);
+    document.getElementById('sq-urgent').textContent = d.total_classified ? urgent : '—';
+    document.getElementById('history-count').textContent = d.total_classified || 0;
+  } catch {}
+}
+
+function renderResult(d) {
+  const conf = Math.round(d.confidence * 100);
+  const tags = (d.tags||[]).map(t => `<span class="tag">${t}</span>`).join('');
+  return `
+    <div class="result-badges">
+      <span class="badge badge-default">${d.category}</span>
+      <span class="badge ${d.priority}">${d.priority}</span>
+      <span class="badge ${d.sentiment}">${d.sentiment}</span>
+    </div>
+    <div class="result-summary">${d.summary}</div>
+    <div class="result-fields">
+      <div class="rfield"><div class="rfield-key">Suggested Action</div><div class="rfield-val">${d.suggested_action}</div></div>
+      ${tags ? `<div class="rfield"><div class="rfield-key">Tags</div><div class="tags">${tags}</div></div>` : ''}
+      <div class="rfield">
+        <div class="rfield-key">Confidence &mdash; ${conf}%</div>
+        <div class="conf-bar"><div class="conf-fill" style="width:${conf}%"></div></div>
+      </div>
+      ${d.channel ? `<div class="rfield"><div class="rfield-key">Channel</div><div class="rfield-val">${d.channel}</div></div>` : ''}
+    </div>`;
+}
+
+async function classifyOne() {
+  const msg = document.getElementById('msg-input').value.trim();
+  if (!msg) return;
+  const btn = document.getElementById('classify-btn');
+  document.getElementById('btn-text').textContent = 'Classifying...';
+  btn.disabled = true; setState('loading');
+  try {
+    const res = await fetch(API + '/classify', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ message: msg,
+        customer_id: document.getElementById('cust-id').value.trim() || null,
+        channel:     document.getElementById('channel').value.trim() || null }),
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || res.statusText); }
+    setState('content', renderResult(await res.json())); loadQuickStats();
+  } catch(e) { setState('error', e.message); }
+  finally { document.getElementById('btn-text').textContent = 'Classify Message'; btn.disabled = false; }
+}
+
+function setState(state, html='') {
+  document.getElementById('r-empty').style.display   = state==='empty'   ? '' : 'none';
+  document.getElementById('r-loading').style.display = state==='loading' ? '' : 'none';
+  const rc = document.getElementById('r-content');
+  rc.style.display = (state==='content'||state==='error') ? '' : 'none';
+  if (state==='error')   rc.innerHTML = `<div class="err-box">${html}</div>`;
+  if (state==='content') rc.innerHTML = html;
+}
+
+async function classifyBatch() {
+  const lines = document.getElementById('batch-input').value.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,50);
+  if (!lines.length) return;
+  const btn = document.getElementById('batch-btn');
+  btn.querySelector('span').textContent = `Classifying ${lines.length}...`;
+  btn.disabled = true;
+  document.getElementById('batch-ok').className = 'batch-ok';
+  document.getElementById('batch-results').innerHTML = `<div class="spinner"><div class="spin-ring"></div><span class="spin-text">Processing ${lines.length} messages...</span></div>`;
+  try {
+    const res = await fetch(API + '/classify/batch', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ messages: lines.map(m=>({message:m})) }) });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail); }
+    const d = await res.json();
+    const ok = document.getElementById('batch-ok'); ok.className='batch-ok show';
+    ok.textContent = `${d.total} messages classified in ${d.processing_time_ms}ms`;
+    document.getElementById('batch-results').innerHTML = d.results.map((r,i) => `
+      <div class="batch-row">
+        <div class="batch-num">${i+1}</div>
+        <div class="batch-body">
+          <div class="batch-badges">
+            <span class="badge badge-default" style="font-size:.67rem;padding:2px 7px">${r.category}</span>
+            <span class="badge ${r.priority}" style="font-size:.67rem;padding:2px 7px">${r.priority}</span>
+            <span class="badge ${r.sentiment}" style="font-size:.67rem;padding:2px 7px">${r.sentiment}</span>
+          </div>
+          <div class="batch-msg">${r.message}</div>
+          <div class="batch-action">${r.suggested_action}</div>
+        </div>
+      </div>`).join('');
+    loadQuickStats();
+  } catch(e) { document.getElementById('batch-results').innerHTML = `<div class="err-box">${e.message}</div>`; }
+  finally { btn.querySelector('span').textContent = 'Classify All'; btn.disabled = false; }
+}
+
+async function loadHistory() {
+  const el = document.getElementById('history-list');
+  el.innerHTML = `<div class="spinner" style="min-height:100px"><div class="spin-ring"></div></div>`;
+  try {
+    const items = await (await fetch(API + '/history?limit=50')).json();
+    if (!items.length) { el.innerHTML = `<div class="result-empty" style="min-height:100px"><div class="result-empty-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><p>No history yet</p></div>`; return; }
+    document.getElementById('history-count').textContent = items.length;
+    el.innerHTML = items.map(d => `
+      <div class="history-item" onclick='showHistory(${JSON.stringify(d).replace(/'/g,"&#39;")})'>
+        <div class="hi-row">
+          <span class="badge badge-default" style="font-size:.67rem;padding:2px 7px">${d.category}</span>
+          <span class="badge ${d.priority}" style="font-size:.67rem;padding:2px 7px">${d.priority}</span>
+          <span class="hi-time">${new Date(d.classified_at+'Z').toLocaleTimeString()}</span>
+        </div>
+        <div class="hi-msg">${d.message}</div>
+      </div>`).join('');
+  } catch(e) { el.innerHTML = `<div class="err-box">${e.message}</div>`; }
+}
+function showHistory(d) { goto('classify'); document.getElementById('msg-input').value = d.message; setState('content', renderResult(d)); }
+async function clearHistory() { if (!confirm('Clear all history?')) return; await fetch(API+'/history',{method:'DELETE'}); loadHistory(); }
+
+async function loadStats() {
+  try {
+    const d = await (await fetch(API+'/stats')).json();
+    document.getElementById('st-total').textContent = d.total_classified || '0';
+    document.getElementById('st-conf').textContent  = d.avg_confidence ? Math.round(d.avg_confidence*100)+'%' : '—';
+    drawBars('st-priority',  d.by_priority);
+    drawBars('st-sentiment', d.by_sentiment);
+    drawBars('st-category',  d.by_category);
+  } catch {}
+}
+function drawBars(id, data) {
+  const el = document.getElementById(id);
+  if (!data || !Object.keys(data).length) { el.innerHTML = `<p style="font-size:.78rem;color:var(--text-3)">No data yet</p>`; return; }
+  const max = Math.max(...Object.values(data));
+  el.innerHTML = Object.entries(data).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `
+    <div class="bar-row">
+      <span class="bar-name">${k}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${max?Math.round(v/max*100):0}%"></div></div>
+      <span class="bar-count">${v}</span>
+    </div>`).join('');
+}
+
+document.getElementById('msg-input').addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') classifyOne();
+});
+
+checkHealth();
+loadQuickStats();
+loadModels();
+setInterval(checkHealth, 30000);
+</script>
+</body>
+</html>
